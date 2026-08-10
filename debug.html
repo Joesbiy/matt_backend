@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Harness debug</title>
+<style>
+  :root { --accent:#7a1f2b; }
+  body { margin:0; font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; background:#14110f; color:#e8e3de; }
+  .wrap { max-width:1000px; margin:0 auto; padding:28px 18px 60px; }
+  h1 { font:600 19px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+       margin:0 0 4px; letter-spacing:-.01em; }
+  h1 .dot { color:var(--accent); }
+  .sub { color:#8b817a; margin-bottom:26px; font-size:12.5px; }
+  .sub a { color:#8b817a; }
+  h2 { font:600 12px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+       text-transform:uppercase; letter-spacing:.1em; color:#8b817a; margin:30px 0 10px; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; background:#1a1613;
+          border:1px solid #2c2724; border-radius:10px; overflow:hidden; }
+  th { text-align:left; color:#8b817a; font-weight:500; padding:8px 12px; border-bottom:1px solid #2c2724;
+       font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
+  td { padding:8px 12px; border-bottom:1px solid #221e1c; vertical-align:top; font-variant-numeric:tabular-nums; }
+  tr:last-child td { border-bottom:0; }
+  .pill { display:inline-block; padding:1px 9px; border-radius:999px; font-size:11.5px; font-weight:600; }
+  .queued  { background:#3a3320; color:#e0c069; }
+  .fetched { background:#1f3348; color:#79b3e8; }
+  .printed { background:#1d3a26; color:#69d18c; }
+  .failed  { background:#40211f; color:#e88b7f; }
+  .live { color:#69d18c; } .stale { color:#e88b7f; }
+  .empty { color:#5f5751; padding:14px 12px; background:#1a1613; border:1px dashed #2c2724; border-radius:10px; }
+  .previews { display:flex; gap:18px; flex-wrap:wrap; margin-top:8px; align-items:flex-start; }
+  .previews figure { margin:0; }
+  .previews img { width:230px; border:1px solid #2c2724; border-radius:6px; background:#fff; display:block; }
+  .previews figcaption { color:#8b817a; font-size:11.5px; padding-top:6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><span id="rname">Printer harness</span><span class="dot"> · </span>debug</h1>
+  <div class="sub">Auto-refreshes every 2s. <span id="clock"></span> · <a href="/">← ordering site</a></div>
+
+  <h2>Printers</h2>
+  <div id="printers"></div>
+
+  <h2>Job queue</h2>
+  <div id="jobs"></div>
+
+  <h2>Slip previews (demo order)</h2>
+  <div class="previews">
+    <figure><img id="pk" src="/api/preview/kitchen" alt="kitchen chit preview"><figcaption>kitchen</figcaption></figure>
+    <figure><img id="pr" src="/api/preview/receipt" alt="receipt preview"><figcaption>receipt</figcaption></figure>
+  </div>
+</div>
+
+<script>
+const esc = s => String(s ?? '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const t = iso => iso ? new Date(iso).toLocaleTimeString('en-US',{hour12:false}) : '—';
+
+// Pull the restaurant identity so even the debug view carries the config's branding.
+fetch('/api/menu').then(r => r.json()).then(d => {
+  document.getElementById('rname').textContent = d.restaurant.name;
+  document.title = `${d.restaurant.name} — harness debug`;
+  document.documentElement.style.setProperty('--accent', d.restaurant.accent);
+}).catch(() => {});
+
+async function tick(){
+  let d;
+  try { d = await (await fetch('/api/debug')).json(); }
+  catch { document.getElementById('clock').textContent = 'server unreachable'; return; }
+
+  document.getElementById('clock').textContent =
+    'allowlist: ' + d.allowlist;
+
+  document.getElementById('printers').innerHTML = d.printers.length ? `
+    <table><tr><th>MAC</th><th>last poll</th><th>ago</th><th>status code</th><th>printing</th><th>polls</th></tr>
+    ${d.printers.map(p => `<tr>
+      <td>${esc(p.mac)}</td>
+      <td>${t(p.lastPollAt)}</td>
+      <td class="${p.secondsSincePoll <= 15 ? 'live' : 'stale'}">${p.secondsSincePoll}s</td>
+      <td>${esc(p.lastStatusCode)}</td>
+      <td>${p.printingInProgress ? 'yes' : 'no'}</td>
+      <td>${p.pollCount}</td></tr>`).join('')}</table>`
+    : '<div class="empty">No printer has polled yet. If this stays empty, the printer cannot reach this server.</div>';
+
+  document.getElementById('jobs').innerHTML = d.jobs.length ? `
+    <table><tr><th>order</th><th>slip</th><th>state</th><th>size</th><th>queued</th><th>fetched</th><th>printed</th><th>code</th><th>error</th></tr>
+    ${d.jobs.slice().reverse().map(j => `<tr>
+      <td>#${esc(j.orderNumber)}</td>
+      <td>${esc(j.slip)}</td>
+      <td><span class="pill ${j.state}">${j.state}</span></td>
+      <td>${(j.bytes/1024).toFixed(1)} KB</td>
+      <td>${t(j.createdAt)}</td>
+      <td>${t(j.fetchedAt)}</td>
+      <td>${t(j.printedAt)}</td>
+      <td>${esc(j.confirmCode)}</td>
+      <td>${esc(j.lastError)}</td></tr>`).join('')}</table>`
+    : '<div class="empty">Queue empty.</div>';
+}
+tick();
+setInterval(tick, 2000);
+</script>
+</body>
+</html>

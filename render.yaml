@@ -1,0 +1,89 @@
+# Render blueprint — https://render.com/docs/blueprint-spec
+#
+# Why Render and not a serverless host: the CloudPRNT job queue lives in an in-memory
+# Map, and the printer's poll -> fetch -> confirm is three separate HTTP requests that
+# must all reach the SAME process. Serverless functions are stateless and may land on
+# different instances, so jobs would vanish between requests. This needs one long-lived
+# process, which is what a Render Web Service is.
+#
+# Deploy: push this file, then in Render choose "New +" -> "Blueprint" and point it at
+# the repo. The two passwords below are marked `generateValue`, so Render creates strong
+# random values itself — nobody has to invent or paste a secret.
+
+services:
+  - type: web
+    name: canterro-demo
+    runtime: node
+    plan: free
+    region: ohio
+    branch: main
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+
+      # The restaurant's local timezone. Render containers run in UTC, and every time in
+      # this app is computed in server-local time — opening hours, the "Open until" pill,
+      # pickup slots, and the pickup time PRINTED ON THE TICKET. Without this, a 3am
+      # Charlotte order is offered a 7:30am pickup and the kitchen chit says 7:30am too.
+      # Set this to wherever the prospect's restaurant actually is.
+      - key: TZ
+        value: America/New_York
+
+      # Marks this as a public deploy so the server shouts in the logs if it ever comes
+      # up without auth configured.
+      - key: PUBLIC_DEPLOY
+        value: "true"
+
+      # ---------------------------------------------------------------- rate limits
+      # The actual protection for an open demo. Every order burns real paper, so the
+      # per-minute cap is what stops a runaway loop or someone leaning on the button;
+      # the hourly cap stops slow, patient spam. Neither troubles a real customer.
+      - key: ORDER_RATE_LIMIT_PER_MIN
+        value: "4"
+      - key: ORDER_RATE_LIMIT_PER_HOUR
+        value: "40"
+
+      # A /setup re-skin reverts after this many minutes, so the demo is never left
+      # showing the last prospect's restaurant. 0 disables expiry.
+      - key: SETUP_TTL_MINUTES
+        value: "120"
+
+      # ---------------------------------------------------------------- auth (off)
+      # Left BLANK on purpose: a collaborator should be able to open the link and order
+      # without being handed a password. Blank = the guard is a no-op.
+      #
+      # To turn either on later, set a value in Render's Environment tab — no code change:
+      #
+      #   SITE_PASSWORD     locks the whole site, including /debug (which otherwise shows
+      #                     the printer's MAC and live queue to anyone who finds the URL)
+      #   PRINTER_PASSWORD  locks /cloudprnt. Worth knowing: while this is blank, anyone
+      #                     who finds the URL can not only send jobs but COLLECT them —
+      #                     a job claimed and confirmed by an impostor never reaches the
+      #                     real printer, so an order would read "confirmed" with no paper.
+      #                     Obscure, but it fails in a confusing direction mid-demo.
+      #                     If you set it, put the same value in the printer's CloudPRNT
+      #                     config screen or it will 401 and stop printing.
+      - key: SITE_USER
+        value: demo
+      - key: SITE_PASSWORD
+        sync: false
+      - key: PRINTER_USER
+        value: printer
+      - key: PRINTER_PASSWORD
+        sync: false
+
+      # Only this printer may collect print jobs. This is what closes the one real gap in
+      # running /cloudprnt without a password: a stranger could otherwise poll the URL and
+      # CLAIM a queued job, which would mark the order confirmed while no paper ever came
+      # out of the kitchen. With the MAC pinned, jobs are only ever handed to this unit.
+      #
+      # A MAC is a LAN hardware identifier, not a credential — it grants nothing on its
+      # own, and it is already recorded in docs/PROJECT-LOG.md. Swap this value when
+      # demoing on a different printer.
+      #
+      # Format-insensitive: the server strips separators and uppercases both sides.
+      - key: PRINTER_MAC
+        value: "00:11:62:55:13:59"

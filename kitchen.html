@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Kitchen</title>
+<link rel="icon" id="favicon" href="data:," />
+<link rel="stylesheet" href="/styles.css" />
+<!--
+  What the restaurant's own staff would look at. Auto-refreshes.
+
+  The Reprint button is the point: it answers the objection every owner raises —
+  "what if the ticket gets lost?" — by re-sending the exact same bytes to the printer.
+-->
+<style>
+  .kitchen-wrap { max-width: 1120px; margin: 0 auto; padding: 26px 20px 80px; }
+  .kitchen-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap; margin-bottom: 20px;
+  }
+  .kitchen-head h1 { font-family: var(--serif); font-size: 32px; margin: 0; letter-spacing: -.015em; }
+  .kitchen-meta { font-size: 13px; color: var(--muted); }
+
+  .tickets { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+
+  .ticket-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-s);
+    padding: 18px 20px 16px;
+    display: flex; flex-direction: column;
+  }
+  /* An order still waiting on the printer is the one the kitchen must watch. */
+  .ticket-card.pending { border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); }
+  .ticket-card.failed  { border-color: color-mix(in srgb, var(--bad) 50%, var(--line)); }
+
+  .tc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .tc-num { font-family: var(--serif); font-size: 21px; font-weight: 700; }
+  .tc-pickup { font-size: 13px; color: var(--muted); }
+  .tc-name { font-size: 15px; font-weight: 650; margin-top: 2px; }
+  .tc-reprints {
+    font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--muted); margin-top: 4px;
+  }
+
+  .tc-lines { margin: 14px 0 0; padding: 0; list-style: none; font-size: 14.5px; }
+  .tc-lines li { padding: 6px 0; border-top: 1px dashed var(--line); }
+  .tc-lines li:first-child { border-top: 0; }
+  .tc-qty { color: var(--accent); font-weight: 700; }
+  .tc-mods { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .tc-mods .drop { color: var(--bad); font-weight: 600; }
+
+  .tc-foot {
+    margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .reprint {
+    border: 1.5px solid color-mix(in srgb, var(--accent) 55%, var(--line));
+    background: transparent; color: var(--accent);
+    border-radius: 999px; padding: 7px 18px;
+    font-size: 13.5px; font-weight: 700;
+    transition: all .16s;
+  }
+  .reprint:hover:not(:disabled) { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .reprint:disabled { opacity: .45; cursor: not-allowed; }
+
+  .offline-banner {
+    display: none;
+    background: color-mix(in srgb, var(--bad) 10%, var(--card));
+    border: 1px solid color-mix(in srgb, var(--bad) 30%, var(--line));
+    color: var(--bad);
+    border-radius: var(--radius);
+    padding: 13px 16px; font-size: 14.5px; font-weight: 600;
+    margin-bottom: 18px;
+  }
+  .offline-banner.show { display: block; }
+
+  .empty-state {
+    text-align: center; color: var(--muted);
+    padding: 70px 20px; border: 1px dashed var(--line); border-radius: var(--radius);
+  }
+</style>
+</head>
+<body class="loading" data-page="kitchen" data-page-title="Kitchen">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="wordmark" href="/" id="wordmark"></a>
+    <nav class="navlinks">
+      <a href="/" data-nav="order">View site</a>
+      <a href="/setup" data-nav="setup">Setup</a>
+      <a href="/debug" target="_blank">Debug</a>
+    </nav>
+  </div>
+</header>
+
+<main class="kitchen-wrap">
+  <div class="kitchen-head">
+    <h1>Kitchen</h1>
+    <span class="kitchen-meta" id="meta">Loading…</span>
+  </div>
+
+  <div class="offline-banner" id="offline">
+    No printer has checked in for over a minute. New tickets will queue but won't print.
+  </div>
+
+  <div id="tickets"></div>
+</main>
+
+<script src="/shared.js"></script>
+<script>
+'use strict';
+
+const STATE_LABEL = { queued: 'queued', fetched: 'printing…', printed: 'printed', failed: 'failed' };
+
+/** Orders being reprinted right now, so the button can't be double-fired. */
+const inFlight = new Set();
+
+function slipPill(s) {
+  return `<span class="slip-pill">
+    <span class="slip-name">${s.slip === 'kitchen' ? 'Chit' : 'Receipt'}</span>
+    <span class="slip-state ${esc(s.state)}">${esc(STATE_LABEL[s.state] || s.state)}</span>
+  </span>`;
+}
+
+function lineHtml(l) {
+  const bits = [];
+  for (const c of l.choices || []) bits.push(esc(c));
+  for (const r of l.removed || []) bits.push(`<span class="drop">no ${esc(r)}</span>`);
+  for (const a of l.added || []) bits.push('+ ' + esc(a));
+  for (const m of l.modifiers || []) bits.push(esc(m));
+  return `<li><span class="tc-qty">${l.qty}×</span> ${esc(l.name)}
+    ${bits.length ? `<span class="tc-mods">${bits.join(' · ')}</span>` : ''}</li>`;
+}
+
+function cardHtml(o) {
+  const anyFailed = o.slips.some((s) => s.state === 'failed');
+  const allPrinted = o.slips.length > 0 && o.slips.every((s) => s.state === 'printed');
+  const cls = anyFailed ? 'failed' : allPrinted ? '' : 'pending';
+  const busy = inFlight.has(o.orderNumber);
+
+  return `<article class="ticket-card ${cls}">
+    <div class="tc-head">
+      <span class="tc-num">#${esc(o.orderNumber)}</span>
+      <span class="tc-pickup">Pickup ${esc(o.pickupTime)}</span>
+    </div>
+    ${o.reprints ? `<div class="tc-reprints">reprinted ${o.reprints}\u00d7</div>` : ''}
+    <div class="tc-name">${esc(o.customerFirstName)}</div>
+    <ul class="tc-lines">${o.lines.map(lineHtml).join('')}</ul>
+    <div class="tc-foot">
+      <span class="slip-pills" style="margin:0">${o.slips.map(slipPill).join('')}</span>
+      <button class="reprint" data-reprint="${esc(o.orderNumber)}" ${busy ? 'disabled' : ''}>
+        ${busy ? 'Sending…' : 'Reprint'}
+      </button>
+    </div>
+  </article>`;
+}
+
+let orders = [];
+
+function render() {
+  $('tickets').innerHTML = orders.length
+    ? `<div class="tickets">${orders.map(cardHtml).join('')}</div>`
+    : `<div class="empty-state">No orders yet.<br>Place one from the ordering site and it'll appear here.</div>`;
+}
+
+async function tick() {
+  let d;
+  try {
+    d = await (await fetch('/api/kitchen')).json();
+  } catch {
+    $('meta').textContent = 'Lost contact with the server…';
+    return;
+  }
+  orders = d.orders;
+  $('offline').classList.toggle('show', !d.printerOnline);
+  $('meta').textContent =
+    `${orders.length} order${orders.length === 1 ? '' : 's'} · ` +
+    `printer ${d.printerOnline ? 'online' : 'offline'} · updated ` +
+    new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+  render();
+}
+
+document.addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-reprint]');
+  if (!btn) return;
+  const num = btn.dataset.reprint;
+
+  inFlight.add(num);
+  render();
+  try {
+    const r = await fetch('/api/kitchen/reprint/' + encodeURIComponent(num), { method: 'POST' });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Reprint failed');
+  } catch (err) {
+    $('meta').textContent = err.message;
+  } finally {
+    inFlight.delete(num);
+    tick();
+  }
+});
+
+initShell()
+  .then(() => {
+    tick();
+    setInterval(tick, 2000);
+  })
+  .catch(shellFailure);
+</script>
+</body>
+</html>

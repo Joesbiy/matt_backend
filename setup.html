@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Setup</title>
+<link rel="icon" id="favicon" href="data:," />
+<link rel="stylesheet" href="/styles.css" />
+<!--
+  Live re-skin. Unlisted — not linked from the nav.
+
+  Point of this page: during a pitch, type the prospect's restaurant name and brand
+  colour, hit apply, and the ordering site AND the ticket coming out of the printer both
+  carry their identity within seconds. No code edit, no restart.
+
+  Overrides are in memory only. A restart reverts to restaurant.config.ts, which is what
+  you want — the next prospect must never find the last prospect's name on the demo.
+-->
+<style>
+  .setup-note {
+    background: color-mix(in srgb, var(--accent) 7%, var(--card));
+    border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: var(--ink);
+    margin-bottom: 30px;
+  }
+  .expiry {
+    display: none;
+    margin: -14px 0 26px;
+    padding: 11px 15px;
+    border-radius: 10px;
+    font-size: 13.5px; font-weight: 600;
+    background: color-mix(in srgb, var(--accent) 8%, var(--card));
+    border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--line));
+    color: var(--accent);
+  }
+  .expiry.show { display: block; }
+
+  .swatches { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+  .swatch {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    border: 2px solid var(--line);
+    cursor: pointer;
+    padding: 0;
+    transition: transform .15s, border-color .15s;
+  }
+  .swatch:hover { transform: scale(1.08); }
+  .swatch[aria-pressed="true"] { border-color: var(--ink); transform: scale(1.08); }
+  .accent-row { display: flex; align-items: center; gap: 12px; }
+  .accent-row input[type=color] {
+    width: 52px; height: 42px; padding: 2px;
+    border: 1.5px solid var(--line); border-radius: 10px; background: var(--card);
+  }
+  .setup-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
+  .setup-actions .place { margin-top: 0; flex: 1 1 220px; }
+  .btn-ghost {
+    flex: 0 0 auto;
+    padding: 15px 22px;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
+    font-size: 15px;
+    font-weight: 650;
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .flash {
+    margin-top: 18px; padding: 13px 16px; border-radius: 10px;
+    font-size: 14.5px; font-weight: 600; display: none;
+  }
+  .flash.ok  { display: block; background: color-mix(in srgb, var(--ok) 12%, var(--card)); color: var(--ok); }
+  .flash.bad { display: block; background: color-mix(in srgb, var(--bad) 12%, var(--card)); color: var(--bad); }
+  .preview-strip { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 14px; }
+  .preview-strip figure { margin: 0; }
+  .preview-strip img {
+    width: 210px; border: 1px solid var(--line); border-radius: 6px;
+    background: #fff; display: block;
+  }
+  .preview-strip figcaption { font-size: 12px; color: var(--muted); padding-top: 6px; }
+</style>
+</head>
+<body class="loading" data-page="setup" data-page-title="Setup">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="wordmark" href="/" id="wordmark"></a>
+    <nav class="navlinks">
+      <a href="/" data-nav="order">View site</a>
+      <a href="/kitchen" data-nav="kitchen">Kitchen</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <h1>Make it theirs</h1>
+  <p class="lede">
+    Change the name and colour, hit apply, and the ordering site — and the next ticket out
+    of the printer — carry the new identity.
+  </p>
+
+  <div class="setup-note">
+    <strong>In memory only.</strong> Nothing is written to disk, and a re-skin reverts on
+    its own so a demo is never left showing the last prospect's restaurant.
+  </div>
+
+  <div class="expiry" id="expiry"></div>
+
+  <div class="field">
+    <label class="fld" for="f-name">Restaurant name</label>
+    <input type="text" id="f-name" maxlength="40" placeholder="Their restaurant" />
+  </div>
+
+  <div class="field">
+    <label class="fld" for="f-tagline">Tagline</label>
+    <input type="text" id="f-tagline" maxlength="60" placeholder="Cuisine · Neighbourhood" />
+  </div>
+
+  <div class="field">
+    <label class="fld" for="f-phone">Phone</label>
+    <input type="text" id="f-phone" maxlength="24" placeholder="(704) 555-0100" />
+  </div>
+
+  <div class="field">
+    <label class="fld" for="f-line1">Street address</label>
+    <input type="text" id="f-line1" maxlength="60" placeholder="1200 Central Ave" />
+  </div>
+
+  <div class="field">
+    <label class="fld" for="f-city">City, state ZIP</label>
+    <input type="text" id="f-city" maxlength="60" placeholder="Charlotte, NC 28204" />
+  </div>
+
+  <div class="field">
+    <label class="fld" for="f-accent">Brand colour</label>
+    <div class="accent-row">
+      <input type="color" id="f-accent" value="#7A1F2B" />
+      <input type="text" id="f-accent-hex" maxlength="7" style="max-width:130px" />
+    </div>
+    <div class="swatches" id="swatches"></div>
+  </div>
+
+  <div class="setup-actions">
+    <button class="place" id="apply"><span>Apply</span></button>
+    <button class="btn-ghost" id="reset">Reset to default</button>
+  </div>
+
+  <div class="flash" id="flash"></div>
+
+  <h2>Ticket preview</h2>
+  <p style="color:var(--muted);font-size:14px;margin-top:-4px">
+    Exactly what the printer will produce. Refreshes on every apply.
+  </p>
+  <div class="preview-strip">
+    <figure><img id="pv-kitchen" alt="Kitchen chit preview" /><figcaption>Kitchen chit</figcaption></figure>
+    <figure><img id="pv-receipt" alt="Receipt preview" /><figcaption>Customer receipt</figcaption></figure>
+  </div>
+</main>
+
+<script src="/shared.js"></script>
+<script>
+'use strict';
+
+const PRESETS = ['#7A1F2B', '#1E4D3B', '#1F3A5F', '#8A4B10', '#5B2C6F', '#8C1C13', '#0F766E', '#111827'];
+
+/** "1h 58m" / "6m" — coarse on purpose; a live countdown would just be noise. */
+function humanDuration(ms) {
+  const mins = Math.max(0, Math.round(ms / 60000));
+  if (mins < 60) return mins + 'm';
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return m ? `${h}h ${m}m` : `${h}h`;
+}
+
+function paintExpiry(d) {
+  const el = $('expiry');
+  if (!d.overridden || d.expiresInMs === null || d.expiresInMs === undefined) {
+    el.classList.remove('show');
+    return;
+  }
+  el.textContent =
+    `Showing a custom identity — reverts to the built-in default in ${humanDuration(d.expiresInMs)}. ` +
+    `Applying again restarts the clock.`;
+  el.classList.add('show');
+}
+
+function flash(msg, ok) {
+  const el = $('flash');
+  el.textContent = msg;
+  el.className = 'flash ' + (ok ? 'ok' : 'bad');
+}
+
+/** Cache-bust so the preview always shows the identity we just applied. */
+function refreshPreviews() {
+  const t = Date.now();
+  $('pv-kitchen').src = '/api/preview/kitchen?t=' + t;
+  $('pv-receipt').src = '/api/preview/receipt?t=' + t;
+}
+
+function paintForm(id) {
+  $('f-name').value = id.name;
+  $('f-tagline').value = id.tagline;
+  $('f-phone').value = id.phone;
+  $('f-line1').value = id.address.line1;
+  $('f-city').value = id.address.city;
+  setAccent(id.accent);
+}
+
+function setAccent(hex) {
+  $('f-accent').value = hex;
+  $('f-accent-hex').value = hex.toUpperCase();
+  document.documentElement.style.setProperty('--accent', hex);
+  [...document.querySelectorAll('.swatch')].forEach((s) =>
+    s.setAttribute('aria-pressed', String(s.dataset.hex.toLowerCase() === hex.toLowerCase())));
+}
+
+function buildSwatches() {
+  $('swatches').innerHTML = PRESETS.map((h) =>
+    `<button class="swatch" data-hex="${h}" style="background:${h}" aria-pressed="false" title="${h}"></button>`).join('');
+}
+
+$('swatches').addEventListener('click', (e) => {
+  const s = e.target.closest('.swatch');
+  if (s) setAccent(s.dataset.hex);
+});
+$('f-accent').addEventListener('input', (e) => setAccent(e.target.value));
+$('f-accent-hex').addEventListener('change', (e) => {
+  const v = e.target.value.trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(v)) setAccent(v);
+  else flash('Colour must look like #7A1F2B', false);
+});
+
+$('apply').addEventListener('click', async () => {
+  const btn = $('apply');
+  btn.disabled = true;
+  try {
+    const r = await fetch('/api/setup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: $('f-name').value,
+        tagline: $('f-tagline').value,
+        phone: $('f-phone').value,
+        addressLine1: $('f-line1').value,
+        addressCity: $('f-city').value,
+        accent: $('f-accent-hex').value,
+      }),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Could not apply');
+    paintForm(d.identity);
+    paintExpiry(d);
+    setText('wordmark', d.identity.name);
+    document.title = d.identity.name + ' — Setup';
+    refreshPreviews();
+    flash('Applied. The site and the next ticket now say "' + d.identity.name + '".', true);
+  } catch (err) {
+    flash(err.message, false);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$('reset').addEventListener('click', async () => {
+  const d = await (await fetch('/api/setup/reset', { method: 'POST' })).json();
+  paintForm(d.identity);
+  paintExpiry(d);
+  setText('wordmark', d.identity.name);
+  refreshPreviews();
+  flash('Back to the built-in default.', true);
+});
+
+initShell()
+  .then(async () => {
+    buildSwatches();
+    const d = await (await fetch('/api/setup')).json();
+    paintForm(d.identity);
+    paintExpiry(d);
+    refreshPreviews();
+
+    // Keep the remaining time honest if the page is left open between meetings.
+    setInterval(async () => {
+      const cur = await (await fetch('/api/setup')).json();
+      paintExpiry(cur);
+    }, 60_000);
+  })
+  .catch(shellFailure);
+</script>
+</body>
+</html>

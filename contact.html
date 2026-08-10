@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Contact</title>
+<link rel="icon" id="favicon" href="data:," />
+<link rel="stylesheet" href="/styles.css" />
+<!--
+  Contact page. Shares /styles.css and /shared.js with the ordering page; every
+  restaurant-specific value is painted from GET /api/menu by /page.js, so nothing
+  here names a restaurant or hardcodes an address.
+-->
+</head>
+<body class="loading" data-page="contact" data-page-title="Contact">
+
+<div class="demo-banner"><strong>Demo</strong> — no real payments, nothing is charged. Orders print to a kitchen printer.</div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="wordmark" href="/" id="wordmark"></a>
+    <nav class="navlinks">
+      <a href="/" data-nav="order">Order</a>
+      <a href="/about.html" data-nav="about">Our Story</a>
+      <a href="/contact.html" data-nav="contact">Contact</a>
+      <a class="cart-btn" href="/" aria-label="View cart">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        <span>Cart</span>
+        <span class="cart-count zero num" id="cartCount">0</span>
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <h1>Contact &amp; Visit</h1>
+  <p class="lede">
+    We're a small kitchen and we answer our own phone. For allergies, large orders, or
+    anything the online form can't capture, please call — it's faster than email.
+  </p>
+
+  <span class="pill" id="cStatus"></span>
+
+  <div class="info-grid">
+    <div class="info-card">
+      <h3>Address</h3>
+      <p id="cAddress"></p>
+      <p style="margin-top:10px"><a id="cMap" href="#" target="_blank" rel="noopener">Open in Maps →</a></p>
+    </div>
+    <div class="info-card">
+      <h3>Phone</h3>
+      <p id="cPhone"></p>
+      <p style="margin-top:10px;color:var(--muted);font-size:14px">
+        Best for allergy questions and same-day large orders.
+      </p>
+    </div>
+    <div class="info-card">
+      <h3>Pickup</h3>
+      <p>
+        Order online and collect at the counter. We'll have it bagged and waiting at your
+        chosen time — no need to call ahead.
+      </p>
+    </div>
+  </div>
+
+  <h2>Hours</h2>
+  <table class="hours-table" id="cHours"></table>
+
+  <h2>Parking</h2>
+  <p>
+    Street parking runs along Central Avenue, and there's a free lot behind the building
+    off the side alley. Evenings fill up quickly — if you're collecting an order at peak
+    time, the two spaces directly out front are reserved for pickups.
+  </p>
+
+  <h2>Allergies</h2>
+  <p>
+    You can remove individual ingredients on most dishes when you order, and anything you
+    flag prints in large inverted type on the kitchen ticket so the cook can't miss it.
+    That said, our kitchen is small and we handle wheat, dairy, nuts, and shellfish in one
+    space — we can't promise zero cross-contact. If a reaction would be serious, please
+    call us before ordering.
+  </p>
+
+  <h2>Large orders &amp; catering</h2>
+  <p>
+    For parties over ten, give us a day's notice and we'll build a set menu around what's
+    good that week. Call for pricing — it depends on the market.
+  </p>
+</main>
+
+<footer>
+  <div class="foot-inner">
+    <div class="foot-brand">
+      <div class="fname" id="footName"></div>
+      <p id="footContact"></p>
+    </div>
+    <div class="foot-hours">
+      <h4>Hours</h4>
+      <table id="footHours"></table>
+    </div>
+  </div>
+  <div class="foot-note">
+    <span>Demo build — orders are sent to a Star CloudPRNT kitchen printer and confirmed only when paper prints.</span>
+    <a href="/debug" target="_blank">Printer debug view →</a>
+  </div>
+</footer>
+
+<script src="/shared.js"></script>
+<script src="/page.js"></script>
+</body>
+</html>

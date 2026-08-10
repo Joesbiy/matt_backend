@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Our Story</title>
+<link rel="icon" id="favicon" href="data:," />
+<link rel="stylesheet" href="/styles.css" />
+<!--
+  About page. The one place with genuinely hand-written prose rather than config values,
+  because a restaurant's story is the thing a prospect will most want to replace with
+  their own. Kept short and specific — placeholder lorem reads as unfinished.
+-->
+</head>
+<body class="loading" data-page="about" data-page-title="Our Story">
+
+<div class="demo-banner"><strong>Demo</strong> — no real payments, nothing is charged. Orders print to a kitchen printer.</div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="wordmark" href="/" id="wordmark"></a>
+    <nav class="navlinks">
+      <a href="/" data-nav="order">Order</a>
+      <a href="/about.html" data-nav="about">Our Story</a>
+      <a href="/contact.html" data-nav="contact">Contact</a>
+      <a class="cart-btn" href="/" aria-label="View cart">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        <span>Cart</span>
+        <span class="cart-count zero num" id="cartCount">0</span>
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <h1>Our Story</h1>
+  <p class="lede">
+    A small trattoria on Central Avenue, built around one idea: make the pasta every
+    morning and don't complicate the rest.
+  </p>
+
+  <h2>The pasta</h2>
+  <p>
+    Everything is rolled and cut here, starting at six in the morning. Pappardelle for the
+    boar ragù, tonnarelli for cacio e pepe, rigatoni for carbonara. When a shape runs out
+    for the day, it's gone until tomorrow — we'd rather sell out than hold something over.
+  </p>
+
+  <h2>The menu</h2>
+  <p>
+    Short on purpose. Eight or nine plates at a time, changing when something better shows
+    up at the market. The lunch menu is smaller and cheaper: a half portion of whatever the
+    kitchen made that morning, plus a panino, served eleven to three.
+  </p>
+
+  <h2>Ordering ahead</h2>
+  <p>
+    Pickup orders come straight through to a printer next to the pass, so the kitchen sees
+    your ticket the moment you place it — no tablet to check, no phone call to miss. You'll
+    only see "confirmed" once that ticket has physically printed.
+  </p>
+
+  <h2>Finding us</h2>
+  <p>
+    1200 Central Avenue, in the brick row between the hardware store and the laundromat.
+    Full hours and parking notes are on the <a href="/contact.html">contact page</a>.
+  </p>
+
+  <p style="margin-top:40px">
+    <a class="cta" href="/">Order Pickup</a>
+  </p>
+</main>
+
+<footer>
+  <div class="foot-inner">
+    <div class="foot-brand">
+      <div class="fname" id="footName"></div>
+      <p id="footContact"></p>
+    </div>
+    <div class="foot-hours">
+      <h4>Hours</h4>
+      <table id="footHours"></table>
+    </div>
+  </div>
+  <div class="foot-note">
+    <span>Demo build — orders are sent to a Star CloudPRNT kitchen printer and confirmed only when paper prints.</span>
+    <a href="/debug" target="_blank">Printer debug view →</a>
+  </div>
+</footer>
+
+<script src="/shared.js"></script>
+<script src="/page.js"></script>
+</body>
+</html>
